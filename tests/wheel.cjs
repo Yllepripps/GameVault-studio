@@ -1,0 +1,10 @@
+const fs=require("node:fs"),path=require("node:path"),vm=require("node:vm"),assert=require("node:assert/strict");
+const source=fs.readFileSync(path.join(__dirname,"..","more-games.js"),"utf8");
+const contact=vm.runInNewContext("("+source.match(/function wheelContact[\s\S]*?\n}/)[0]+")");
+assert.equal(contact(.12,.09,700),1,"Touch the near band before reaching center");
+assert.equal(contact(-.12,-.09,700),-1,"Touch from the other side");
+assert.equal(contact(.2,-.2,700),1,"Catch a fast downward crossing");
+assert.equal(contact(-.2,.2,700),-1,"Catch a fast upward crossing");
+assert.equal(contact(.2,.15,700),0,"No contact while outside the band");
+assert.equal(contact(undefined,.05,700),1,"Handle an initial overlap");
+console.log("Color Wheel edge contact and swept collision passed.");
