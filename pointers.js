@@ -7,10 +7,10 @@ const pointerKey=(x,y)=>y*pointerWidth+x;
 
 // Each new route has a clear exit through the routes already placed.
 // Removing routes in reverse creation order is therefore always a solution.
-function makePointerPuzzle(random=Math.random) {
+function makePointerPuzzle(random=Math.random,density=.88) {
   const occupied=new Map(), routes=[];
   const choose=a=>a[Math.floor(random()*a.length)];
-  for(let attempt=0;attempt<3500 && occupied.size<(pointerWidth-1)*(pointerHeight-1)*.76;attempt++){
+  for(let attempt=0;attempt<7000 && occupied.size<(pointerWidth-1)*(pointerHeight-1)*density;attempt++){
     const x=1+Math.floor(random()*(pointerWidth-1)), y=1+Math.floor(random()*(pointerHeight-1));
     const dir=Math.floor(random()*4), [dx,dy]=pointerDirections[dir];
     if(occupied.has(pointerKey(x,y)))continue;
@@ -42,6 +42,34 @@ function makePointerPuzzle(random=Math.random) {
     for(const [a,b] of route.points)occupied.set(pointerKey(a,b),route.id);
   }
   return {routes,occupied};
+}
+
+// Routes only depend on later routes because of the generation order.
+// Prefer boards with long dependency chains and few immediately available exits.
+function pointerPuzzleQuality(puzzle){
+  const depths=new Uint16Array(puzzle.routes.length);let maximum=0,total=0,open=0;
+  for(let i=puzzle.routes.length-1;i>=0;i--){
+    const r=puzzle.routes[i],head=r.points.at(-1),[dx,dy]=pointerDirections[r.dir];
+    let depth=1;
+    for(let x=head[0]+dx,y=head[1]+dy;pointerInside(x,y);x+=dx,y+=dy){
+      const id=puzzle.occupied.get(pointerKey(x,y));
+      if(id!==undefined&&id!==i)depth=Math.max(depth,1+depths[id]);
+    }
+    depths[i]=depth;maximum=Math.max(maximum,depth);total+=depth;if(depth===1)open++;
+  }
+  const area=(pointerWidth-1)*(pointerHeight-1);
+  // Deep dependency chains are the fun part: reward them heavily and punish
+  // arrows that can leave immediately.
+  return maximum*13+total/Math.max(1,puzzle.routes.length)*4-open*1.3+puzzle.occupied.size/area*14;
+}
+function makeLayeredPointerPuzzle(level){
+  let best=null,quality=-Infinity;
+  for(let i=0;i<6;i++){
+    const candidate=makePointerPuzzle(Math.random,[.9,.95,.985][level]);
+    const value=pointerPuzzleQuality(candidate);
+    if(value>quality){best=candidate;quality=value;}
+  }
+  return best;
 }
 
 function pointerBlockDistance(route,occupied) {
@@ -100,7 +128,7 @@ replaceGame("pointers", root=>{
   const result=h("div",{class:"pointer-result",hidden:true});
   root.append(h("div",{class:"board-tools pointer-tools"},hearts,score,reset),field);
   field.append(result);
-  let puzzle, remaining, lives, ended, bump;
+  let puzzle, remaining, lives, ended, bump,routeButtons;
   const timers=new Map(), flights=new Set();
   const heart='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21 3.5 12.5C-2 7 5.5 .5 10 5L12 7l2-2c4.5-4.5 12 2 6.5 7.5Z"/></svg>';
   function status(){
@@ -185,16 +213,34 @@ replaceGame("pointers", root=>{
     }
   }
   function fresh(){
-    clean();puzzle=makePointerPuzzle();remaining=puzzle.routes.length;lives=3;ended=false;
-    field.replaceChildren(result);result.hidden=true;
+    clean();puzzle=makeLayeredPointerPuzzle(gameLevel());remaining=puzzle.routes.length;lives=3;ended=false;
+    field.replaceChildren(result);result.hidden=true;routeButtons=[];
     for(const route of puzzle.routes){
       const button=h("button",{class:"pointer-route","aria-label":"Arrow "+(route.id+1)+", "+["up","right","down","left"][route.dir]});
       button.innerHTML=pointerDrawing(route);
       button.addEventListener("click",()=>chooseRoute(route,button));
-      field.append(button);
+      routeButtons[route.id]=button;field.append(button);
     }
     status();
   }
+  // Give touch users a little room around the thin maze lines.
+  field.addEventListener("click",e=>{
+    if(e.target!==field||ended)return;
+    const r=field.getBoundingClientRect(),scale=r.width/18;
+    const x=(e.clientX-r.left)/scale,y=(e.clientY-r.top)/(r.height/28);
+    let best=null,dist=Math.min(.85,13/scale);
+    for(const route of puzzle.routes){
+      if(!puzzle.occupied.has(pointerKey(...route.points[0])))continue;
+      const pts=route.points;
+      for(let i=1;i<pts.length;i++){
+        const [ax,ay]=pts[i-1],[bx,by]=pts[i],dx=bx-ax,dy=by-ay;
+        const t=Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+        const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);
+        if(d<dist){dist=d;best=route;}
+      }
+    }
+    if(best)chooseRoute(best,routeButtons[best.id]);
+  });
   reset.onclick=fresh;fresh();
   return {destroy:clean};
 });

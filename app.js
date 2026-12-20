@@ -5,6 +5,7 @@ const homeBtn = document.getElementById("homeBtn");
 let current = null, activeId = null, gameTime = null, stopStageMotion = null;
 
 function destroyCurrent() {
+  removeSetup();
   removePause();
   if (stopStageMotion) stopStageMotion();
   stopStageMotion = null;
@@ -26,15 +27,15 @@ function showHome() {
   document.body.classList.add("on-home");
   view.className = "home";
   const grid = h("div", { class: "catalog-grid" });
-  window.GAMES.forEach(g => {
+  window.GAMES.filter(g=>catalogFilter==="all"||(gameProfiles[g.id]?.teams||[]).includes(Number(catalogFilter))).forEach(g => {
     const tile = h("button", { class: "catalog-tile", "data-game": g.id, onclick: () => nav(g.id) },
       art(g.id), h("span", { class: "card-title" }, g.name));
     tile.style.setProperty("--card-color", (gameArt[g.id] || gameArt.orbit)[0]);
     grid.append(tile);
   });
-  view.replaceChildren(grid);
+  view.replaceChildren(catalogFilters(id=>{catalogFilter=id;showHome();}),grid);
 }
-function showGame(id) {
+function showGame(id, useCurrentOptions = false) {
   const g = window.GAMES.find(x => x.id === id);
   if (!g) return showHome();
   destroyCurrent(); activeId = id;
@@ -46,16 +47,20 @@ function showGame(id) {
   view.replaceChildren(root);
   const decor = stageDecor(id);
   if (decor) { root.classList.add("decorated-stage"); root.append(decor); }
-  gameTime = gameClock();
-  current = g.mount(root, { goHome: () => nav(null) }) || {};
   stopStageMotion = installStageMotion(root);
-  installPause(id, current, gameTime);
+  const launch=()=>{
+    gameTime = gameClock();
+    current = g.mount(root, { goHome: () => nav(null) }) || {};
+    installPause(id, current, gameTime);
+  };
+  if(useCurrentOptions)launch();else setupGame(id,launch);
 }
 function nav(id) {
   if (id === activeId) return;
   history.pushState({ id }, "", id ? "#" + id : location.pathname + location.search);
   if (id) showGame(id); else showHome();
-  sound.play(id ? "open" : "close", {ui:true});
+  // Entrance/exit stings stay gentle; players found the old ones too loud.
+  sound.play(id ? "open" : "close", {ui:true,level:id?.14:.11,rate:id?1.03:.97});
   window.scrollTo(0, 0);
 }
 homeBtn.addEventListener("click", () => {

@@ -94,8 +94,12 @@ const sandbox = {
 };
 sandbox.window = sandbox;
 const ctx = vm.createContext(sandbox);
-function run(src) { return vm.runInContext(src,ctx); }
-for (const file of ["games.js","art.js","reverse.js","challenges.js","runtime.js","sound-files.js","sound.js","pause.js","personality.js","more-games.js","stack.js","pointers.js","sand.js","app.js"]) {
+function run(src) {
+  const result=vm.runInContext(src,ctx);
+  if(src.startsWith('nav("'))body.querySelector(".setup-start")?.dispatch("click");
+  return result;
+}
+for (const file of ["games.js","art.js","audio-dsp.js","reverse.js","challenges.js","runtime.js","sound-files.js","sound.js","pause.js","personality.js","more-games.js","stack.js","pointers.js","sand.js","setup.js","word-data.js","word-simon.js","table-games.js","duel-games.js","pet-engine.js","pet-ui.js","arcade-worlds.js","card-art.js","app.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname,"..",file),"utf8"),ctx,{filename:file});
 }
 function key(k) { for(const f of [...(listeners.get("keydown")||[])]) f({key:k,preventDefault(){}}); }
@@ -109,7 +113,7 @@ for (const id of ids) {
   tab.dispatch("pointerdown"); advance(300); tab.dispatch("pointerup");
   advance(1300); assert.ok(!body.querySelector(".pause-overlay"), id+" cancels short holds");
   tab.dispatch("pointerdown");
-  advance(1499);
+  advance(479);
   assert.ok(!body.querySelector(".pause-overlay"), id+" waits for hold");
   advance(1);
   const overlay = body.querySelector(".pause-overlay");
@@ -143,10 +147,8 @@ view.querySelector(".play-canvas").dispatch("pointerdown",{clientX:180,clientY:3
 assert.ok(view.querySelector(".play-canvas"));
 run("nav(null)");
 run('nav("nuts")');
-const bolts = view.querySelectorAll(".bolt");
-bolts[0].dispatch("click");
-view.querySelectorAll(".bolt")[4].dispatch("click");
-assert.equal(view.querySelector(".game-score").textContent,"1 moves");
+assert.ok(view.querySelector(".play-canvas"));
+view.querySelector(".play-canvas").dispatch("pointerdown",{clientX:60,clientY:200});
 run("nav(null)");
 run('nav("lights")');
 const light = view.querySelector(".bulb");
@@ -175,25 +177,16 @@ view.querySelector(".pointer-result").querySelector("button").dispatch("click");
 for(const arrow of view.querySelectorAll(".pointer-route").reverse())arrow.dispatch("click");
 assert.equal(view.querySelector(".game-score").textContent,"Clear!");
 run("nav(null)");
-for(let puzzle=0;puzzle<30;puzzle++){
-  run('nav("petdoku")');
-  const cells=view.querySelectorAll(".petdoku-cell");
-  const palette=["#f5a64c","#94c9f4","#ed91ad","#a6d575"];
-  const board=cells.map(c=>c.innerHTML ? palette.findIndex(color=>c.innerHTML.includes(color)) : -1);
-  function countSolutions(){
-    const i=board.indexOf(-1);if(i<0)return 1;
-    let count=0;
-    for(let v=0;v<4;v++){
-      const r=Math.floor(i/4),c=i%4;
-      const conflict=board.some((n,j)=>n===v&&(Math.floor(j/4)===r||j%4===c||
-        (Math.floor(Math.floor(j/4)/2)===Math.floor(r/2)&&Math.floor((j%4)/2)===Math.floor(c/2))));
-      if(!conflict){board[i]=v;count+=countSolutions();board[i]=-1;if(count>1)break;}
-    }
-    return count;
-  }
-  assert.equal(countSolutions(),1,"Petdoku puzzle has one solution");
-  run("nav(null)");
-}
+run('nav("petdoku")');
+const petBoard=view.querySelector(".pet-regions"),petCell=view.querySelector(".pet-region");
+assert.equal(view.querySelectorAll(".pet-region").length,36);
+petCell.dispatch("pointerdown",{clientX:20,clientY:20});petBoard.dispatch("pointerup");
+assert.ok(petCell.classList.contains("x"),"Single tap marks an empty cell");
+view.querySelectorAll(".board-tool").find(b=>b.attrs["aria-label"]==="Undo").dispatch("click");
+assert.ok(petCell.classList.contains("empty"),"Undo removes the mark");
+view.querySelectorAll(".board-tool").find(b=>b.attrs["aria-label"]==="Hint").dispatch("click");
+assert.ok(view.querySelector(".hinted"),"Hint highlights a logical move");
+run("nav(null)");
 sandbox.testClock=run("gameClock()");
 sandbox.counter=0;
 run("setTimeout(()=>counter++, 100); setInterval(()=>counter++, 50)");

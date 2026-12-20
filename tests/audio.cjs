@@ -23,7 +23,7 @@ class AudioContext {
   async close(){this.state="closed";}
   addEventListener(){}
   createGain(){return {gain:{value:1},connect(){}};}
-  createBufferSource(){lastPlayer={connect(){},disconnect(){},start(){},stop(){}};return lastPlayer;}
+  createBufferSource(){lastPlayer={playbackRate:{value:1},connect(){},disconnect(){},start(){},stop(){}};return lastPlayer;}
 }
 class MediaRecorder {
   constructor(stream){this.stream=stream;this.state="inactive";this.mimeType="audio/webm";}
@@ -41,7 +41,7 @@ const ctx={
 ctx.window=ctx;vm.createContext(ctx);
 // The runtime captures frame functions even though this test does not animate.
 ctx.requestAnimationFrame=()=>1;ctx.cancelAnimationFrame=()=>{};
-for(const f of ["games.js","reverse.js","runtime.js","sound-files.js","sound.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),ctx);
+for(const f of ["games.js","audio-dsp.js","reverse.js","runtime.js","sound-files.js","sound.js"])vm.runInContext(fs.readFileSync(path.join(__dirname,"..",f),"utf8"),ctx);
 const flush=()=>new Promise(r=>setImmediate(r));
 (async()=>{
   const root=new El("section"), game=ctx.GAMES.find(g=>g.id==="reverse").mount(root);
@@ -52,13 +52,18 @@ const flush=()=>new Promise(r=>setImmediate(r));
   play.click();await flush();
   assert.ok(Math.abs(lastPlayer.buffer.getChannelData(0)[0]-.1)<1e-6);
   reverse.click();await flush();
-  assert.ok(Math.abs(lastPlayer.buffer.getChannelData(0)[0]-.4)<1e-6);
-  assert.ok(Math.abs(lastPlayer.buffer.getChannelData(1)[0]+.4)<1e-6);
+  const pad=960,reversedBuffer=lastPlayer.buffer;
+  assert.equal(reversedBuffer.length,4+2*pad);
+  assert.equal(reversedBuffer.getChannelData(0)[0],0);
+  assert.ok(Math.abs(reversedBuffer.getChannelData(0)[pad]-.4)<1e-6);
+  assert.ok(Math.abs(reversedBuffer.getChannelData(0)[pad+3]-.1)<1e-6);
+  assert.ok(Math.abs(reversedBuffer.getChannelData(1)[pad]+.4)<1e-6);
+  assert.equal(lastPlayer.playbackRate.value,.85);
   const [load,save,file]=game.settings;
   save.click();const bytes=new Uint8Array(await exported.arrayBuffer());
   assert.equal(Buffer.from(bytes.slice(0,4)).toString(),"RIFF");
-  assert.equal(bytes.length,60);
+  assert.equal(bytes.length,44+(4+2*pad)*2*2);
   record.click();await flush();game.pause();await flush();
-  assert.ok(tracksStopped>=2);
+  assert.ok(tracksStopped>=1,"The warm microphone is released on pause");
   game.destroy();console.log("Reverse audio lifecycle and WAV export passed.");
 })().catch(e=>{console.error(e);process.exitCode=1;});

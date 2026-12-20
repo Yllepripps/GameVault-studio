@@ -4,8 +4,8 @@
 // the same master volume as recordings and Simon's tones.
 const soundProfiles = {
   click:   ["click", .26, 45, 0],
-  open:    ["open", .32, 90, 1],
-  close:   ["back", .28, 90, 1],
+  open:    ["open", .16, 90, 1],
+  close:   ["back", .14, 90, 1],
   confirm: ["confirmation", .38, 110, 2],
   error:   ["error", .34, 160, 2],
   wood:    ["impactWood_light", .34, 45, 1],
@@ -35,7 +35,6 @@ const soundScenes = {
   lights:["click","metal","confirm"],
   orbit:["metal","bell","error"],
   nuts:["metal","metalHit","confirm"],
-  bolts:["metal","glass","confirm","error"],
   petdoku:["wood","soft","confirm","error"],
   pointers:["wood","soft","confirm","error"],
   colorwheel:["soft","glass","error"],
@@ -44,7 +43,11 @@ const soundScenes = {
   hoops:["soft","woodHit","metal","confirm","error"],
   tower:["soft","woodHit","stone","error"],
   fruit:["soft","wood","glass","bell","error"],
-  ballrun:["metal","soft","bell","error"]
+  ballrun:["metal","soft","bell","error"],
+  checkers:["wood","woodHit","confirm","error"],
+  cannon:["metal","stone","woodHit","confirm","error"],
+  quadlines:["wood","woodHit","confirm","error"],
+  teammemory:["plank","glass","soft","confirm","error"]
 };
 const soundClips = (() => {
   const out={};
@@ -208,6 +211,27 @@ const sound = (() => {
       return true;
     } catch(_) {return false;}
   }
+  function crunch() {
+    if(!ctx||!ctx.createBuffer||!ctx.createBiquadFilter||paused||hidden||capturing||volume<=0)return false;
+    const now=performance.now(),last=lastPlay.get("crunch");
+    if(last!==undefined&&now-last<180)return false;
+    lastPlay.set("crunch",now);
+    try{
+      const length=Math.floor(ctx.sampleRate*.22),buffer=ctx.createBuffer(1,length,ctx.sampleRate);
+      const data=buffer.getChannelData(0);
+      for(let i=0;i<length;i++){
+        const t=i/ctx.sampleRate;
+        const envelope=[0,.036,.082,.135].reduce((a,p)=>a+(t>=p?Math.exp(-(t-p)/.016):0),0);
+        data[i]=(Math.random()*2-1)*Math.min(1,envelope);
+      }
+      const source=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain();
+      source.buffer=buffer;filter.type="bandpass";filter.frequency.value=1850;filter.Q.value=.7;
+      gain.gain.value=.21;source.connect(filter);filter.connect(gain);gain.connect(bus);
+      const voice={source,gain,priority:1,time:now};voices.add(voice);
+      source.onended=()=>{voices.delete(voice);source.disconnect();filter.disconnect();gain.disconnect();};
+      source.start();return true;
+    }catch(_){return false;}
+  }
   function pause(){paused=true;stopAll();}
   function resume(){paused=false;}
   function capture(value){capturing=!!value;if(capturing)stopAll();}
@@ -223,7 +247,7 @@ const sound = (() => {
     });
   }
   warm(soundScenes.home);
-  return {play,horn,setScene,pause,resume,unlock,stopAll,capture};
+  return {play,horn,crunch,setScene,pause,resume,unlock,stopAll,capture};
 })();
 function chime(note=440) {
   sound.play("bell",{rate:Math.max(.65,Math.min(1.55,note/440)),level:.8});

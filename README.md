@@ -1,6 +1,6 @@
 # Arcade Studio
 
-A touch-first, installable web arcade with 22 games. The app runs entirely
+A touch-first, installable web arcade with 29 games. The app runs entirely
 in the browser and caches its assets for offline use after the first visit.
 
 ## Run locally
@@ -17,7 +17,7 @@ Recordings and imported audio are processed locally.
 
 ## Controls
 
-Hold the gray tab at the top right for 1.5 seconds to pause. The pause panel
+Hold the gray tab at the top right for half a second to pause. The pause panel
 contains a short guide, volume slider, theme choices, and restart control.
 Reverse Studio also puts import and WAV export controls in this panel.
 The home icon returns to the collection.

@@ -15,9 +15,6 @@ Object.assign(gameArt, {
   nuts: ["#453665", `
     ${[48,120,192].map((x,i)=>'<g><ellipse cx="'+x+'" cy="119" rx="28" ry="9" fill="#aaa0c7"/><rect x="'+(x-5)+'" y="23" width="10" height="96" rx="4" fill="#c6bfdc"/>'+
       [0,1,2,3].map(j=>'<path d="M'+(x-22)+' '+(102-j*20)+'l22-8 22 8v14l-22 8-22-8z" fill="'+["#f2b63f","#fa6759","#518dff"][i]+'"/><path d="M'+(x-22)+' '+(102-j*20)+'l22-8 22 8-22 8z" fill="#ffffff38"/>').join('')+'</g>').join('')}`],
-  bolts: ["#533b59", `
-    <g transform="translate(75 27) rotate(-18 44 45)"><path d="M44 0 84 23v45L44 92 4 68V23Z" fill="#ffb452"/><circle cx="44" cy="45" r="18" fill="#68445c"/></g>
-    <g transform="translate(133 48) rotate(15 36 36)"><path d="M36 0 70 19v38L36 78 2 57V19Z" fill="#ed6aa7"/><circle cx="36" cy="38" r="15" fill="#68445c"/></g>`],
   petdoku: ["#595080", `
     <g transform="translate(49 10) rotate(-6 70 65)">
       ${Array.from({length:16},(_,i)=>'<rect x="'+(Math.floor(i%4)*35)+'" y="'+(Math.floor(i/4)*30)+'" width="31" height="26" rx="5" fill="'+(["#b1d684","#e8ad75","#ae9be9","#e792b2"][i%4])+'"/>').join('')}
@@ -67,7 +64,7 @@ replaceGame("g2048", root => {
   const score = h("output", { class: "game-score" }, "0");
   root.append(score, board);
   let grid, points, lost;
-  function spawn() { const empty = grid.map((v,i) => v ? -1 : i).filter(i => i >= 0); if (empty.length) grid[pick(empty)] = Math.random() < .9 ? 2 : 4; }
+  function spawn() { const empty = grid.map((v,i) => v ? -1 : i).filter(i => i >= 0); if (empty.length) grid[pick(empty)] = Math.random() < [.96,.9,.72][gameLevel()] ? 2 : 4; }
   function render() {
     cells.forEach((c,i) => {
       c.textContent = grid[i] || ""; c.dataset.value = String(grid[i]);
@@ -120,7 +117,8 @@ replaceGame("g2048", root => {
 const pets = [
   ["#f5a64c","#8a421e","cat"], ["#94c9f4","#3d67a0","bear"], ["#ed91ad","#a74772","rabbit"],
   ["#a6d575","#507b36","frog"], ["#ba9dec","#6851a2","owl"], ["#f2d371","#ad7427","dog"],
-  ["#72d3c4","#307e78","fox"], ["#f19076","#a34b38","hamster"]
+  ["#72d3c4","#307e78","fox"], ["#f19076","#a34b38","hamster"], ["#e8b0d8","#a1528a","mouse"],
+  ["#b8d8a0","#5c7d48","panda"], ["#f0c8a0","#a87850","lion"], ["#a0c8e8","#4a6d9a","wolf"]
 ];
 function petArt(i) {
   const [base, dark, type] = pets[i % pets.length];
@@ -134,10 +132,11 @@ replaceGame("memory", root => {
   root.classList.add("full-board", "pet-memory");
   const score = h("output", { class: "game-score" });
   const grid = h("div", { class: "pet-grid" }); root.append(score, grid);
+  const pairCount=[4,6,8][gameLevel()];
   let deck, first, locked, pairs, moves, timer;
   function reset() {
     clearTimeout(timer); first = null; locked = false; pairs = moves = 0;
-    deck = shuffle([...Array(8).keys(), ...Array(8).keys()]).map(id => ({ id, up:false, done:false }));
+    deck = shuffle([...Array(pairCount).keys(), ...Array(pairCount).keys()]).map(id => ({ id, up:false, done:false }));
     grid.replaceChildren();
     deck.forEach((c,i) => {
       c.el = h("button", { class: "pet-card", "aria-label": "Hidden card", onclick: () => flip(i) });
@@ -145,10 +144,10 @@ replaceGame("memory", root => {
     }); render();
   }
   function render() {
-    score.textContent = pairs === 8 ? "All matched · " + moves : pairs + " / 8 · " + moves + " moves";
+    score.textContent = pairs === pairCount ? "All matched · " + moves : pairs + " / " + pairCount + " · " + moves + " moves";
     deck.forEach(c => {
       c.el.className = "pet-card" + (c.up || c.done ? " flipped" : "") + (c.done ? " matched" : "");
-      c.el.innerHTML = c.up || c.done ? petArt(c.id) : '<span class="card-paw">✦</span>';
+      c.el.innerHTML = c.up || c.done ? petArt(c.id) : '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 10 54 32 32 54 10 32Z" fill="#ad91e0"/><path d="m32 18 14 14-14 14-14-14Z" fill="#7355ab"/><circle cx="32" cy="32" r="6" fill="#d9c6ff"/></svg>';
       c.el.setAttribute("aria-label", c.up || c.done ? pets[c.id][2] : "Hidden card");
     });
   }
@@ -157,7 +156,7 @@ replaceGame("memory", root => {
     c.up = true; render(); sound.play("plank",{rate:.91+c.id*.018});
     if (!first) { first = c; return; }
     moves++; const a = first; first = null;
-    if (a.id === c.id) { a.done = c.done = true; pairs++; render(); sound.play("glass"); if(pairs===8)celebrate("memory"); }
+    if (a.id === c.id) { a.done = c.done = true; pairs++; render(); sound.play("glass"); if(pairs===pairCount)celebrate("memory"); }
     else { locked = true; timer = setTimeout(() => { a.up = c.up = false; locked = false; render(); sound.play("soft",{level:.7,rate:.85}); }, 750); }
   }
   reset();
@@ -232,7 +231,7 @@ replaceGame("reaction", root => {
   face.onclick = () => {
     if (state === "wait") { clearTimeout(timer); state = "early";sound.play("error",{level:.7}); }
     else if (state === "go") { start = Math.round(performance.now() - start); best = Math.min(best, start); state = "result";sound.play("woodHit"); }
-    else { state = "wait";sound.play("click"); timer = setTimeout(() => { state = "go"; start = performance.now(); draw();sound.play("confirm",{level:.72}); }, 1600 + Math.random()*3600); }
+    else { state = "wait";sound.play("click"); timer = setTimeout(() => { state = "go"; start = performance.now(); draw();sound.play("confirm",{level:.72}); }, [1800,1500,1000][gameLevel()] + Math.random()*[1800,3600,5200][gameLevel()]); }
     draw();
   };
   draw();
@@ -259,11 +258,14 @@ function canvasGame(root, setup) {
   const key = e => { if (game.key && game.key(e)) e.preventDefault(); };
   const pointer = e => {
     const r = canvas.getBoundingClientRect(), x = (e.clientX-r.left)/r.width*W, y = (e.clientY-r.top)/r.height*H;
-    if (e.type === "pointerdown") canvas.setPointerCapture(e.pointerId);
-    if (game.pointer) game.pointer(e.type, x, y);
+    if (e.type === "pointerdown") { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} }
+    if (game.pointer) game.pointer(e.type, x, y, e);
   };
+  const keyUp=e=>{if(game.keyUp)game.keyUp(e);};
+  const release=()=>{if(game.releaseKeys)game.releaseKeys();};
   ["pointerdown","pointermove","pointerup","pointercancel"].forEach(t => canvas.addEventListener(t, pointer));
   window.addEventListener("keydown", key);
+  window.addEventListener("keyup",keyUp);window.addEventListener("blur",release);
   function loop(t) {
     if (dead) return;
     resize(); const dt = last ? Math.min(.035, (t-last)/1000) : 0; last = t;
@@ -271,7 +273,9 @@ function canvasGame(root, setup) {
     frame = requestAnimationFrame(loop);
   }
   frame = requestAnimationFrame(loop);
-  return { destroy() { dead = true; cancelAnimationFrame(frame); window.removeEventListener("keydown", key); if (game.destroy) game.destroy(); } };
+  return { destroy() { dead = true; cancelAnimationFrame(frame); window.removeEventListener("keydown", key);
+    window.removeEventListener("keyup",keyUp);window.removeEventListener("blur",release);
+    if (game.destroy) game.destroy(); } };
 }
 function rounded(ctx,x,y,w,h,r,color) {
   ctx.fillStyle = color; ctx.beginPath(); ctx.roundRect(x,y,w,h,r); ctx.fill();
@@ -295,14 +299,15 @@ function lostScreen(ctx,H) {
 }
 replaceGame("orbit", root => canvasGame(root, (ctx, size) => {
   let angle, target, speed, direction, score, lost, flash;
-  function reset() { angle = 0; target = Math.PI*1.5; speed = 3.8; direction = 1; score = 0; lost = false; flash = 0; }
+  const windowSize=[.36,.27,.20][gameLevel()];
+  function reset() { angle = 0; target = Math.PI*1.5; speed = [3.1,3.8,4.7][gameLevel()]; direction = 1; score = 0; lost = false; flash = 0; }
   reset();
   const distance = (a,b) => Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)));
   return {
     pointer(type) {
       if (type !== "pointerdown") return;
       if (lost) { reset(); return; }
-      if (distance(angle,target) > .27) { lost = true;sound.play("error"); return; }
+      if (distance(angle,target) > windowSize) { lost = true;sound.play("error"); return; }
       canvasBurst(ctx.canvas,180+Math.cos(angle)*137,size().H/2+Math.sin(angle)*137,size().H,"orbit");
       score++; sound.play("bell",{rate:1+Math.min(12,score)*.025}); speed = Math.min(15, speed*1.13 + .15); direction *= -1;
       target = (target + 1.4 + Math.random()*3.4) % (Math.PI*2); flash = .2;
@@ -314,7 +319,7 @@ replaceGame("orbit", root => canvasGame(root, (ctx, size) => {
       const y = H/2, r = Math.min(137,H*.32);
       circle(ctx,180,y,r+17,"#34476c"); circle(ctx,180,y,r+7,"#202d4d");
       ctx.strokeStyle = "#6885ad"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(180,y,r,0,Math.PI*2); ctx.stroke();
-      ctx.strokeStyle = "#ffad43"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(180,y,r,target-.27,target+.27); ctx.stroke();
+      ctx.strokeStyle = "#ffad43"; ctx.lineWidth = 13; ctx.lineCap = "round"; ctx.beginPath(); ctx.arc(180,y,r,target-windowSize,target+windowSize); ctx.stroke();
       circle(ctx,180+Math.cos(angle)*r,y+Math.sin(angle)*r,11,flash ? "#fff3ad" : "#6ce9ef");
       hud(ctx,String(score),180,y+8); if (lost) lostScreen(ctx,H);
     }
@@ -362,7 +367,7 @@ replaceGame("mines", root => {
   const flag = h("button", { class: "board-tool", "aria-label": "Toggle flag mode" }, "⚑");
   const reset = h("button", { class: "board-tool", "aria-label": "New minefield" }, "↻");
   const grid = h("div", { class: "mine-grid" }); bar.append(count,flag,reset); root.append(bar,grid);
-  const N=9, total=N*N, mines=12;
+  const N=9, total=N*N, mines=[10,14,18,22][gameLevel()];
   let cells, started, over, flagMode, buttons;
   function around(i) {
     const out=[], x=i%N,y=Math.floor(i/N);
@@ -428,123 +433,17 @@ replaceGame("lights", root => {
     const c=i%4+x,r=Math.floor(i/4)+y;if(c>=0&&c<4&&r>=0&&r<4)board[r*4+c]^=1;
   } }
   function render(){buttons.forEach((b,i)=>{b.classList.toggle("lit",!!board[i]);b.setAttribute("aria-pressed",String(!!board[i]));});score.textContent=board.some(Boolean)?moves+" moves":"Solved!";}
-  function fresh(){board=Array(16).fill(0);moves=0;for(let i=0;i<7;i++)toggle(rnd(16));if(!board.some(Boolean))toggle(0);render();}
+  function fresh(){board=Array(16).fill(0);moves=0;for(let i=0;i<[4,7,12][gameLevel()];i++)toggle(rnd(16));if(!board.some(Boolean))toggle(0);render();}
   reset.onclick=fresh;fresh();return {};
 });
 
-window.GAMES.push({
-  id:"nuts", name:"Nuts & Bolts",
-  mount(root) {
-    root.classList.add("full-board","nuts-board");
-    const grid=h("div",{class:"bolt-grid"}), count=h("output",{class:"game-score"}), reset=h("button",{class:"board-tool","aria-label":"New puzzle"},"↻");
-    root.append(h("div",{class:"board-tools"},count,reset),grid);
-    const colors=["#ffca42","#ff614d","#438aff","#db5bc7"];
-    let stacks, selected, moves;
-    function fresh() {
-      const pool=shuffle(colors.flatMap((_,i)=>[i,i,i,i]));
-      stacks=Array.from({length:4},(_,i)=>pool.slice(i*4,i*4+4)).concat([[],[]]);
-      selected=-1;moves=0;render();
-    }
-    function choose(i) {
-      if(selected<0){if(stacks[i].length)selected=i;render();return;}
-      if(selected===i){selected=-1;render();return;}
-      const a=stacks[selected],b=stacks[i],v=a[a.length-1];
-      if(b.length<4 && (!b.length||b[b.length-1]===v)){b.push(a.pop());moves++;sound.play("metalHit");}
-      else sound.play("metal",{rate:.76,level:.65});
-      selected=-1;render();
-      if(stacks.every(s=>!s.length||(s.length===4&&s.every(v=>v===s[0]))))celebrate("nuts");
-    }
-    function render() {
-      grid.replaceChildren();
-      stacks.forEach((stack,i)=>{
-        const b=h("button",{class:"bolt"+(selected===i?" selected":""),"aria-label":"Bolt "+(i+1),onclick:()=>choose(i)});
-        b.innerHTML='<span class="bolt-rod"></span><span class="bolt-base"></span>';
-        stack.forEach((v,j)=>{const nut=h("span",{class:"nut"});nut.style.setProperty("--nut",colors[v]);nut.style.bottom=(13+j*13)+"%";b.append(nut);});
-        grid.append(b);
-      });
-      const won=stacks.every(s=>!s.length||(s.length===4&&s.every(v=>v===s[0])));
-      count.textContent=won?"Sorted! · "+moves:moves+" moves";
-    }
-    reset.onclick=fresh;fresh();return {};
-  }
-}, {
-  id:"bolts", name:"Match Bolts",
-  mount(root) {
-    root.classList.add("full-board","pet-memory");
-    const grid=h("div",{class:"pet-grid"}), score=h("output",{class:"game-score"}), reset=h("button",{class:"board-tool","aria-label":"Shuffle"},"↻");
-    root.append(h("div",{class:"board-tools"},score,reset),grid);
-    let selected=[], removed, deck, timer;
-    function fresh(){clearTimeout(timer);selected=[];removed=new Set();deck=shuffle([...Array(8).keys(),...Array(8).keys()]);render();}
-    function choose(i){
-      if(selected.length===2||removed.has(i)||selected.includes(i))return;
-      selected.push(i);render();
-      sound.play("metal",{rate:.93+deck[i]*.018});
-      if(selected.length===2) timer=setTimeout(()=>{
-        if(deck[selected[0]]===deck[selected[1]]){selected.forEach(j=>removed.add(j));sound.play("glass");if(removed.size===16)celebrate("bolts");}
-        else sound.play("soft",{rate:.8,level:.7});
-        selected=[];render();
-      },450);
-    }
-    function render(){
-      grid.replaceChildren();score.textContent=removed.size===16?"Matched!":removed.size/2+" / 8";
-      deck.forEach((v,i)=>{
-        const b=h("button",{class:"pet-card"+(selected.includes(i)?" flipped":""),onclick:()=>choose(i),disabled:removed.has(i),"aria-label":"Bolt "+(v+1)});
-        if(removed.has(i)) b.style.visibility="hidden";
-        const c=["#f0aa3e","#ec6656","#559af2","#de67bc","#8cc55e","#9f84e9","#56c5b4","#e88b55"][v];
-        b.innerHTML='<svg viewBox="0 0 64 64" aria-hidden="true"><path d="m32 4 24 14v28L32 60 8 46V18Z" fill="'+c+'"/><path d="m32 12 17 10v20L32 52 15 42V22Z" fill="#ffffff38"/><circle cx="32" cy="32" r="10" fill="#373247"/></svg>';grid.append(b);
-      });
-    }
-    reset.onclick=fresh;fresh();return {destroy(){clearTimeout(timer);}};
-  }
-}, {
-  id:"petdoku", name:"Petdoku",
-  mount(root) {
-    root.classList.add("full-board","petdoku-board");
-    const grid=h("div",{class:"petdoku-grid"}), picker=h("div",{class:"pet-picker"}), score=h("output",{class:"game-score"});
-    const reset=h("button",{class:"board-tool","aria-label":"New puzzle"},"↻");
-    root.append(h("div",{class:"board-tools"},score,reset),grid,picker);
-    let board,given,selected,types;
-    function fresh(){
-      types=shuffle([0,1,2,3]);board=Array.from({length:16},(_,i)=>types[(Math.floor(i/4)*2+Math.floor(i/8)+i%4)%4]);
-      given=board.map(()=>true);
-      // Remove only clues that leave a unique solution.
-      for(const i of shuffle([...Array(16).keys()])){
-        if(given.filter(v=>!v).length>=8)break;
-        given[i]=false; const saved=board[i];board[i]=-1;
-        if(solutions(board)!==1){given[i]=true;board[i]=saved;}
-      }
-      selected=-1;render();
-    }
-    function valid(b,i,v){
-      const r=Math.floor(i/4),c=i%4;
-      for(let j=0;j<16;j++)if(j!==i&&b[j]===v&&(Math.floor(j/4)===r||j%4===c||(Math.floor(Math.floor(j/4)/2)===Math.floor(r/2)&&Math.floor((j%4)/2)===Math.floor(c/2))))return false;
-      return true;
-    }
-    function solutions(b){
-      const i=b.indexOf(-1);if(i<0)return 1;
-      let n=0;for(let v=0;v<4;v++)if(valid(b,i,v)){b[i]=v;n+=solutions(b);b[i]=-1;if(n>1)break;}return n;
-    }
-    function render(){
-      grid.replaceChildren();picker.replaceChildren();
-      board.forEach((v,i)=>{
-        const b=h("button",{class:"petdoku-cell"+(given[i]?" clue":"")+(selected===i?" selected":""),"aria-label":"Cell "+(i+1),onclick:()=>{if(!given[i]){selected=i;render();}}});
-        if(v>=0)b.innerHTML=petArt(v);grid.append(b);
-      });
-      for(let v=0;v<4;v++){
-        const b=h("button",{class:"pet-choice","aria-label":pets[v][2],onclick:()=>{
-          if(selected<0)return;
-          if(valid(board,selected,v)){board[selected]=v;selected=-1;render();sound.play("wood");if(board.every(n=>n>=0))celebrate("petdoku");}
-          else{score.textContent="That pet is already nearby.";sound.play("error",{level:.65});}
-        }});b.innerHTML=petArt(v);picker.append(b);
-      }
-      picker.append(h("button",{class:"board-tool","aria-label":"Erase",onclick:()=>{if(selected>=0){board[selected]=-1;render();}}},"⌫"));
-      score.textContent=board.every(v=>v>=0)?"Solved!":"Petdoku";
-    }
-    fresh();reset.onclick=fresh;return {};
-  }
-}, {
-  id:"pointers", name:"Pointers"
-});
+// Live mounts for these three are installed by pet-ui.js, pointers.js and
+// arcade-worlds.js; the lightweight entries below keep their catalog order.
+window.GAMES.push(
+  { id:"nuts", name:"Nuts & Bolts" },
+  { id:"petdoku", name:"Petdoku" },
+  { id:"pointers", name:"Pointers" }
+);
 
 Object.assign(gameArt, {
   colorwheel: ["#49406d", `<g transform="translate(120 72) rotate(-20)">
@@ -603,7 +502,7 @@ window.GAMES.push({
       key(e){if(e.key===" "||e.key==="ArrowUp"){jump();return true;}return false;},
       draw(dt,H){
         if(!lost){
-          angle=(angle+dt*1.65)%(Math.PI*2);vy+=dt*1.25;y+=vy*dt;
+          angle=(angle+dt*[1.2,1.65,2.1][gameLevel()])%(Math.PI*2);vy+=dt*1.25;y+=vy*dt;
           if(y<.48){const shift=.48-y;y=.48;wheels.forEach(w=>w.y+=shift);bursts.forEach(b=>b.y+=shift);}
           for(const w of wheels){
             const rel=y-w.y;

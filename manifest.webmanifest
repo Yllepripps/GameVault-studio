@@ -3,6 +3,7 @@
   "short_name": "Arcade",
   "start_url": "./",
   "display": "standalone",
+  "orientation": "portrait",
   "background_color": "#242529",
   "theme_color": "#242529",
   "icons": [

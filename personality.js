@@ -1,18 +1,19 @@
 "use strict";
 
 // Each cabinet gets a patterned backdrop drawn from its own illustration.
-const stageIds = new Set(["g2048","mines","memory","wordguess","connect4","simon","lights","nuts","bolts","petdoku","pointers"]);
+const stageIds = new Set(["g2048","mines","memory","wordguess","connect4","simon","lights","nuts","petdoku","pointers","checkers","teamemory"]);
 const fxColors = {
   g2048:["#ffd36a","#ff8269"], mines:["#a5e57b","#ffe26e"],
   memory:["#f5a1d9","#b59bff"], wordguess:["#69df9b","#ffd05b"],
   connect4:["#ff6c7d","#ffd25c"], simon:["#8bb2ff","#f9a0c6"],
   lights:["#ffe073","#bd9bff"], nuts:["#ffbe4c","#ff6b91"],
-  bolts:["#72d9ed","#ffaf67"], petdoku:["#a3df85","#f6a4c3"],
+  petdoku:["#a3df85","#f6a4c3"],
   pointers:["#ffe07d","#85afff"], sand:["#ffbe61","#d59bff"],
   orbit:["#ffb447","#78d9ff"], snake:["#ffe46b","#a9e973"],
   tower:["#ffcb56","#e985d9"], fruit:["#ff9973","#9bdf74"],
   ballrun:["#a89bff","#ffca69"], hoops:["#ffab50","#ffe186"],
-  stack:["#79e1ca","#f9a0b8"], colorwheel:["#f49ac2","#75daca"]
+  stack:["#79e1ca","#f9a0b8"], colorwheel:["#f49ac2","#75daca"],
+  checkers:["#8fd0ff","#ffd36a"], teamemory:["#f5a1d9","#b59bff"]
 };
 function stageMotif(id) {
   const motifs={
@@ -25,7 +26,6 @@ function stageMotif(id) {
     simon:'<path d="M4 20a16 16 0 0 1 32 0m-26 0a10 10 0 0 1 20 0m-14 0a4 4 0 0 1 8 0"/>',
     lights:'<path d="M20 3v7m0 20v7M3 20h7m20 0h7M8 8l5 5m14 14 5 5M8 32l5-5m14-14 5-5"/><circle cx="20" cy="20" r="5"/>',
     nuts:'<path d="m20 3 15 9v16l-15 9-15-9V12z"/><circle cx="20" cy="20" r="6"/>',
-    bolts:'<path d="m20 3 15 9v16l-15 9-15-9V12z"/><circle cx="20" cy="20" r="6"/>',
     pointers:'<path d="M7 20h25m-10-10 10 10-10 10"/>'
   };
   return motifs[id]||'<circle cx="20" cy="20" r="3"/>';

@@ -1,14 +1,16 @@
 "use strict";
 importScripts("./sound-files.js");
 
-const CACHE = "arcade-studio-v21";
+const CACHE = "arcade-studio-v25";
 const ASSETS = [
   "./",
   "./index.html",
   "./style.css",
+  "./upgrades.css",
   "./app.js",
   "./games.js",
   "./art.js",
+  "./audio-dsp.js",
   "./reverse.js",
   "./challenges.js",
   "./runtime.js",
@@ -20,6 +22,15 @@ const ASSETS = [
   "./stack.js",
   "./pointers.js",
   "./sand.js",
+  "./setup.js",
+  "./word-data.js",
+  "./word-simon.js",
+  "./table-games.js",
+  "./duel-games.js",
+  "./pet-engine.js",
+  "./pet-ui.js",
+  "./arcade-worlds.js",
+  "./card-art.js",
   "./Fredoka.ttf",
   "./manifest.webmanifest",
   "./icon.svg",

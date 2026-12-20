@@ -38,7 +38,7 @@ const context = vm.createContext({
   requestAnimationFrame: () => 1, cancelAnimationFrame() {},
   Math, console, performance, localStorage: { getItem() { return null; }, setItem() {} }
 });
-for (const file of ["games.js", "art.js", "reverse.js", "challenges.js", "runtime.js", "sound-files.js", "sound.js", "pause.js", "personality.js", "more-games.js", "stack.js", "pointers.js", "sand.js"]) {
+for (const file of ["games.js", "art.js", "audio-dsp.js", "reverse.js", "challenges.js", "runtime.js", "sound-files.js", "sound.js", "pause.js", "personality.js", "more-games.js", "stack.js", "pointers.js", "sand.js", "setup.js", "word-data.js", "word-simon.js", "table-games.js", "duel-games.js", "pet-engine.js", "pet-ui.js", "arcade-worlds.js", "card-art.js"]) {
   vm.runInContext(fs.readFileSync(path.join(__dirname, "..", file), "utf8"), context, { filename: file });
 }
 const games = context.window.GAMES;
